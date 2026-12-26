@@ -15,7 +15,7 @@ import (
 )
 
 // ReadSecret reads a Kubernetes secret from the given namespace and name.
-func ReadSecret(clientset *kubernetes.Clientset, namespace, secretName string) (map[string]string, error) {
+func ReadSecret(clientset kubernetes.Interface, namespace, secretName string) (map[string]string, error) {
 	// Get the secret
 	secret, err := clientset.CoreV1().Secrets(namespace).Get(context.TODO(), secretName, metav1.GetOptions{})
 	if err != nil {

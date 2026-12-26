@@ -53,7 +53,6 @@ func AuthMiddleware(authToken string) gin.HandlerFunc {
 func RouterSet(clientset *kubernetes.Clientset) {
 
 	var authToken string
-	var namespace string
 
 	if authTokenEnv := os.Getenv("ARGOCD_PLUGIN_TOKEN"); authTokenEnv != "" {
 		authToken = authTokenEnv
@@ -62,7 +61,14 @@ func RouterSet(clientset *kubernetes.Clientset) {
 
 	}
 
-	// Create a new Gin router
+	router := newRouter(clientset, authToken)
+	if err := router.Run(":8080"); err != nil {
+		log.Printf("server stopped: %v", err)
+	}
+}
+
+func newRouter(clientset kubernetes.Interface, authToken string) *gin.Engine {
+	var namespace string
 	router := gin.Default()
 
 	// Apply the AuthMiddleware to the route
@@ -89,7 +95,7 @@ func RouterSet(clientset *kubernetes.Clientset) {
 		}
 
 		// Read the secret
-		secret, err := pluginkube.ReadSecret(pluginkube.KubeClientSet(), namespace, secretName)
+		secret, err := pluginkube.ReadSecret(clientset, namespace, secretName)
 		if err != nil {
 			fmt.Printf("failed to get secret: %v", err)
 
@@ -117,6 +123,5 @@ func RouterSet(clientset *kubernetes.Clientset) {
 
 	})
 
-	router.Run(":8080")
-
+	return router
 }
